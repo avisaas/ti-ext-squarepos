@@ -230,3 +230,15 @@ it('records sync task notes, exceptions, and failure mail', function(): void {
     Status::factory()->create(['status_for' => 'order', 'status_name' => 'Completed']);
     expect((new Settings)->getOrderCompletedStatusOptions())->not->toBeEmpty();
 });
+
+it('prunes sync tasks older than the retention days only', function(): void {
+    Square::configureSquare(['job_retention_days' => 30]);
+    $old = Square::makeSyncTask();
+    $old->created_at = now()->subDays(31);
+    $old->save();
+    $recent = Square::makeSyncTask();
+    $recent->created_at = now()->subDays(29);
+    $recent->save();
+
+    expect($recent->prunable()->pluck('id')->all())->toBe([$old->getKey()]);
+});

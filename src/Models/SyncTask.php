@@ -229,6 +229,6 @@ class SyncTask extends Model
 
     public function prunable(): Builder
     {
-        return static::query()->where('created_at', '<=', Settings::getJobRetentionDays());
+        return static::query()->where('created_at', '<=', now()->subDays(Settings::getJobRetentionDays()));
     }
 }
