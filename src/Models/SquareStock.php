@@ -6,23 +6,26 @@ namespace IgniterLabs\SquarePOS\Models;
 
 use Igniter\Flame\Database\Model;
 use IgniterLabs\SquarePOS\Traits\ResolvesSquareOwner;
+use Illuminate\Database\Eloquent\Attributes\Unguarded;
+use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 
+#[Unguarded]
+#[WithoutTimestamps]
 class SquareStock extends Model
 {
     use ResolvesSquareOwner;
 
     public $table = 'squarepos_stocks';
 
-    protected $guarded = [];
-
-    public $timestamps = false;
-
-    protected $casts = [
-        'square_synced_at' => 'datetime',
-    ];
-
     protected static function ownerRelationName(): string
     {
         return 'squareStock';
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'square_synced_at' => 'datetime',
+        ];
     }
 }

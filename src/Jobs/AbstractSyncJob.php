@@ -7,19 +7,13 @@ namespace IgniterLabs\SquarePOS\Jobs;
 use IgniterLabs\SquarePOS\Classes\CatalogResponse;
 use IgniterLabs\SquarePOS\Classes\SquareClient;
 use IgniterLabs\SquarePOS\Models\SyncTask;
-use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Queue\SerializesModels;
+use Illuminate\Foundation\Queue\Queueable;
 use Throwable;
 
 abstract class AbstractSyncJob implements ShouldQueue
 {
-    use Dispatchable;
-    use InteractsWithQueue;
     use Queueable;
-    use SerializesModels;
 
     /**
      * @var SquareClient

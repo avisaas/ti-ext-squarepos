@@ -8,23 +8,17 @@ use IgniterLabs\SquarePOS\Classes\Dispatcher;
 use IgniterLabs\SquarePOS\Jobs\SyncCatalogJob;
 use IgniterLabs\SquarePOS\Jobs\SyncInventoryJob;
 use IgniterLabs\SquarePOS\Jobs\SyncOrdersJob;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
-use Symfony\Component\Console\Input\InputOption;
 
+#[Description('Sync menus, orders, and inventory with Square.')]
+#[Signature('square:sync
+    {--menus : Sync menus}
+    {--orders : Sync orders}
+    {--inventory : Sync inventory}')]
 class SyncCommand extends Command
 {
-    /**
-     * The console command name.
-     * @var string
-     */
-    protected $name = 'square:sync';
-
-    /**
-     * The console command description.
-     * @var string
-     */
-    protected $description = 'Sync menus, orders, and inventory with Square.';
-
     /**
      * Execute the console command.
      */
@@ -62,14 +56,5 @@ class SyncCommand extends Command
         }
 
         return true;
-    }
-
-    protected function getOptions(): array
-    {
-        return [
-            ['menus', null, InputOption::VALUE_NONE, 'Sync menus'],
-            ['orders', null, InputOption::VALUE_NONE, 'Sync orders'],
-            ['inventory', null, InputOption::VALUE_NONE, 'Sync inventory'],
-        ];
     }
 }

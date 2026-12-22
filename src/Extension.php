@@ -37,6 +37,7 @@ class Extension extends BaseExtension
 {
     public function register(): void
     {
+        parent::register();
         $this->registerConsoleCommand('square.sync', SyncCommand::class);
 
         $this->app->singleton(\Square\SquareClient::class, fn(): \Square\SquareClient => new \Square\SquareClient((string)(Settings::accessToken() ?? ''), null, [
@@ -45,7 +46,7 @@ class Extension extends BaseExtension
                 : Environments::Production->value,
         ]));
 
-        $this->app->singleton(SquareClient::class, function(): SquareClient {
+        $this->app->singleton(function(): SquareClient {
             if (!Settings::isSandboxEnvironment()) {
                 Settings::ensureFreshToken();
             }

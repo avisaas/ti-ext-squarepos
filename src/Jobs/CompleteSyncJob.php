@@ -5,18 +5,12 @@ declare(strict_types=1);
 namespace IgniterLabs\SquarePOS\Jobs;
 
 use IgniterLabs\SquarePOS\Models\SyncTask;
-use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Queue\SerializesModels;
+use Illuminate\Foundation\Queue\Queueable;
 
 class CompleteSyncJob implements ShouldQueue
 {
-    use Dispatchable;
-    use InteractsWithQueue;
     use Queueable;
-    use SerializesModels;
 
     public function __construct(protected int $taskId) {}
 

@@ -6,20 +6,16 @@ namespace IgniterLabs\SquarePOS\Models;
 
 use Igniter\Flame\Database\Model;
 use IgniterLabs\SquarePOS\Traits\ResolvesSquareOwner;
+use Illuminate\Database\Eloquent\Attributes\Unguarded;
+use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 
+#[Unguarded]
+#[WithoutTimestamps]
 class SquareLink extends Model
 {
     use ResolvesSquareOwner;
 
     public $table = 'squarepos_links';
-
-    protected $guarded = [];
-
-    public $timestamps = false;
-
-    protected $casts = [
-        'square_dirty' => 'boolean',
-    ];
 
     public $relation = [
         'morphTo' => [
@@ -102,5 +98,12 @@ class SquareLink extends Model
             $link->linkable_type = $owner->getMorphClass();
             $link->linkable_id = $owner->getKey();
         });
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'square_dirty' => 'boolean',
+        ];
     }
 }

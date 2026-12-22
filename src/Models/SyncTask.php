@@ -7,6 +7,7 @@ namespace IgniterLabs\SquarePOS\Models;
 use Igniter\Flame\Database\Model;
 use Igniter\System\Models\Concerns\SendsMailTemplate;
 use IgniterLabs\SquarePOS\Classes\CatalogRecord;
+use Illuminate\Database\Eloquent\Attributes\Appends;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Support\Carbon;
@@ -17,6 +18,7 @@ use Throwable;
  * @property Carbon|null $started_at
  * @property Carbon|null $finished_at
  */
+#[Appends(['status_name', 'created_since'])]
 class SyncTask extends Model
 {
     use Prunable;
@@ -39,16 +41,6 @@ class SyncTask extends Model
     protected $attributes = [
         'status' => self::STATUS_QUEUED,
     ];
-
-    protected $casts = [
-        'config_data' => 'array',
-        'notes' => 'array',
-        'exception' => 'array',
-        'started_at' => 'datetime',
-        'finished_at' => 'datetime',
-    ];
-
-    protected $appends = ['status_name', 'created_since'];
 
     public function getStatusNameAttribute($value): string
     {
@@ -230,5 +222,16 @@ class SyncTask extends Model
     public function prunable(): Builder
     {
         return static::query()->where('created_at', '<=', now()->subDays(Settings::getJobRetentionDays()));
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'config_data' => 'array',
+            'notes' => 'array',
+            'exception' => 'array',
+            'started_at' => 'datetime',
+            'finished_at' => 'datetime',
+        ];
     }
 }
