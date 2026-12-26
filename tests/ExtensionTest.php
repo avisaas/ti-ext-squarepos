@@ -145,3 +145,20 @@ it('resolves the square sdk for sandbox and production', function(): void {
     expect(resolve(\Square\SquareClient::class))->toBeInstanceOf(\Square\SquareClient::class)
         ->and(resolve(SquareClient::class))->toBeInstanceOf(SquareClient::class);
 });
+
+it('uses the account connected now for each request and queued job', function(): void {
+    (new Extension(app()))->register();
+    Square::configureSquare(['environment' => 'sandbox']);
+    app()->forgetInstance(\Square\SquareClient::class);
+    app()->forgetInstance(SquareClient::class);
+
+    $client = resolve(SquareClient::class);
+    $sdk = resolve(\Square\SquareClient::class);
+    expect(resolve(SquareClient::class))->toBe($client);
+
+    // Laravel does this before each queued job, and Octane between requests.
+    app()->forgetScopedInstances();
+
+    expect(resolve(SquareClient::class))->not->toBe($client)
+        ->and(resolve(\Square\SquareClient::class))->not->toBe($sdk);
+});

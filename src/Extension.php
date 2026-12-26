@@ -40,13 +40,14 @@ class Extension extends BaseExtension
         parent::register();
         $this->registerConsoleCommand('square.sync', SyncCommand::class);
 
-        $this->app->singleton(\Square\SquareClient::class, fn(): \Square\SquareClient => new \Square\SquareClient((string)(Settings::accessToken() ?? ''), null, [
+        // Rebuilt for each request and queued job, so a newly connected account or a fresh token is used.
+        $this->app->scoped(\Square\SquareClient::class, fn(): \Square\SquareClient => new \Square\SquareClient((string)(Settings::accessToken() ?? ''), null, [
             'baseUrl' => Settings::isSandboxEnvironment()
                 ? Environments::Sandbox->value
                 : Environments::Production->value,
         ]));
 
-        $this->app->singleton(function(): SquareClient {
+        $this->app->scoped(SquareClient::class, function(): SquareClient {
             if (!Settings::isSandboxEnvironment()) {
                 Settings::ensureFreshToken();
             }
