@@ -163,6 +163,18 @@ it('loads remote location options and keeps the current token when refresh fails
     expect(Settings::accessToken())->toBe('token');
 });
 
+it('keeps the notes of a large sync', function(): void {
+    $task = Square::makeSyncTask();
+    foreach (range(1, 2000) as $number) {
+        $task->note(sprintf('Menu item %d (%d) updated to 1700000000000 (ABCDEFGHIJKLMNOPQRSTUVWX)', $number, $number));
+    }
+
+    $task->markAsComplete();
+
+    expect(strlen((string)$task->getRawOriginal('notes')))->toBeGreaterThan(65535)
+        ->and($task->fresh()->notes)->toHaveCount(2000);
+});
+
 it('records sync task notes, exceptions, and failure mail', function(): void {
     Square::configureSquare(['sync_notify_email' => null]);
     $task = Square::makeSyncTask();
