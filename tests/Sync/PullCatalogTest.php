@@ -4,12 +4,19 @@ use Igniter\Cart\Models\Category;
 use Igniter\Cart\Models\Menu;
 use Igniter\Cart\Models\MenuOption;
 use Igniter\Cart\Models\MenuOptionValue;
+use IgniterLabs\SquarePOS\Classes\CatalogResponse;
+use IgniterLabs\SquarePOS\Jobs\CompleteSyncJob;
 use IgniterLabs\SquarePOS\Jobs\PullCategoriesJob;
 use IgniterLabs\SquarePOS\Jobs\PullItemOptionsJob;
 use IgniterLabs\SquarePOS\Jobs\PullItemsJob;
+use IgniterLabs\SquarePOS\Models\Settings;
 use IgniterLabs\SquarePOS\Models\SquareLink;
+use IgniterLabs\SquarePOS\Models\SyncTask;
 use IgniterLabs\SquarePOS\Tests\Support\Square;
+use Illuminate\Queue\TimeoutExceededException;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Square\Types\CatalogCategory;
 use Square\Types\CatalogImage;
@@ -17,6 +24,7 @@ use Square\Types\CatalogItem;
 use Square\Types\CatalogItemModifierListInfo;
 use Square\Types\CatalogModifier;
 use Square\Types\CatalogModifierList;
+use Square\Types\CatalogObject;
 use Square\Types\CatalogObjectCategory;
 use Square\Types\ItemVariationLocationOverrides;
 
@@ -361,4 +369,54 @@ it('imports descriptions and images, including empty image bodies', function(): 
     expect($existing->fresh()->menu_description)->toBe('keep me')
         ->and(SquareLink::findOwner(Menu::class, 'ITEM-TEXT')->menu_description)->toBe('from html')
         ->and(SquareLink::findOwner(Menu::class, 'ITEM-IMG'))->not->toBeNull();
+});
+
+it('imports a large catalog in short jobs, each item once', function(): void {
+    Http::fake(function() {
+        $this->travel(25)->seconds();
+
+        return Http::response('image-bytes');
+    });
+    $itemWithImage = function(string $number): CatalogObject {
+        $item = Square::squareCatalogItem('ITEM-'.$number, 'Item '.$number, 'SKU-L'.$number);
+        Square::squareRecord($item)->getItemData()->setImageIds(['IMG-'.$number]);
+
+        return $item;
+    };
+    $image = fn(string $number): CatalogObject => Square::squareObject('IMAGE', 'IMG-'.$number, [
+        'imageData' => new CatalogImage(['url' => 'https://example.test/'.$number.'.jpg']),
+    ]);
+    $cursors = [];
+    $this->square->shouldReceive('searchCatalogObjects')->andReturnUsing(function(array $options) use (&$cursors, $itemWithImage, $image): CatalogResponse {
+        $cursors[] = $options['cursor'];
+
+        return $options['cursor'] === 'page-2'
+            ? Square::catalogResponse([$itemWithImage('4')], [], null, [$image('4')])
+            : Square::catalogResponse(array_map($itemWithImage, ['1', '2', '3']), [], 'page-2', array_map($image, ['1', '2', '3']));
+    });
+    $task = Square::makeSyncTask(['mode' => 'import', 'createMissing' => true]);
+
+    Bus::chain([new PullItemsJob($task), new CompleteSyncJob($task->getKey())])->dispatch();
+
+    expect($cursors)->toBe([null, null, null, 'page-2'])
+        ->and(SquareLink::query()->where('square_id', 'like', 'ITEM-%')->count())->toBe(4)
+        ->and($task->fresh()->status)->toBe(SyncTask::STATUS_SUCCESS)
+        ->and($task->fresh()->getConfigData('itemCursor'))->toBeNull()
+        ->and($task->fresh()->getConfigData('importedFromPage.item'))->toBeNull()
+        ->and(Settings::searchBeginTime('item'))->not->toBeNull();
+    Http::assertSentCount(4);
+});
+
+it('marks the task as failed when the worker stops a job', function(): void {
+    Settings::set('sync_notify_email', 'ops@example.com');
+    Mail::fake();
+    $task = Square::makeSyncTask()->markAsRunning();
+    $job = new PullItemsJob($task);
+
+    $job->failed(new TimeoutExceededException('PullItemsJob has timed out.'));
+    $job->failed(new RuntimeException('a later error'));
+
+    expect($task->fresh()->status)->toBe(SyncTask::STATUS_FAILURE)
+        ->and($task->fresh()->exception_message)->toBe('PullItemsJob has timed out.');
+    Mail::assertOutgoingCount(1);
 });

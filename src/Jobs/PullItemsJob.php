@@ -6,10 +6,12 @@ namespace IgniterLabs\SquarePOS\Jobs;
 
 use Igniter\Cart\Models\Menu;
 use IgniterLabs\SquarePOS\Classes\CatalogRecord;
+use IgniterLabs\SquarePOS\Classes\CatalogResponse;
 use IgniterLabs\SquarePOS\Classes\SyncContext;
 use IgniterLabs\SquarePOS\Jobs\Concerns\PullsCatalogPages;
 use IgniterLabs\SquarePOS\Models\Settings;
 use IgniterLabs\SquarePOS\Models\SquareLink;
+use Illuminate\Support\Collection;
 use Square\Types\CatalogObject;
 
 class PullItemsJob extends AbstractSyncJob
@@ -20,9 +22,9 @@ class PullItemsJob extends AbstractSyncJob
     {
         $createMissing = (bool)$this->syncTask->getConfigData('createMissing');
 
-        $this->pullCatalogPages('ITEM', 'itemCursor', 'item', true, function($response) use ($createMissing): void {
-            SyncContext::applying(function() use ($response, $createMissing): void {
-                Menu::squareImportItems($response->getObjects(), function(CatalogObject $catalogObject, $model) use ($response, $createMissing): true {
+        $this->pullCatalogPages('ITEM', 'itemCursor', 'item', true, function(Collection $catalogObjects, CatalogResponse $response) use ($createMissing): void {
+            SyncContext::applying(function() use ($catalogObjects, $response, $createMissing): void {
+                Menu::squareImportItems($catalogObjects, function(CatalogObject $catalogObject, $model) use ($response, $createMissing): true {
                     $record = CatalogRecord::unwrap($catalogObject);
                     $name = optional($record->getItemData())->getName() ?: $record->getId();
                     $this->syncTask->note('Importing menu items from square');
