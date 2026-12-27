@@ -843,7 +843,7 @@ parameters:
 		-
 			message: '#^Call to an undefined static method IgniterLabs\\SquarePOS\\Models\\Settings\:\:get\(\)\.$#'
 			identifier: staticMethod.notFound
-			count: 18
+			count: 19
 			path: src/Models/Settings.php
 
 		-
