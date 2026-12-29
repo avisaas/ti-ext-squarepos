@@ -843,7 +843,7 @@ parameters:
 		-
 			message: '#^Call to an undefined static method IgniterLabs\\SquarePOS\\Models\\Settings\:\:get\(\)\.$#'
 			identifier: staticMethod.notFound
-			count: 18
+			count: 19
 			path: src/Models/Settings.php
 
 		-
@@ -892,12 +892,6 @@ parameters:
 			message: '#^Access to an undefined property IgniterLabs\\SquarePOS\\Models\\SyncTask\:\:\$notes\.$#'
 			identifier: property.notFound
 			count: 1
-			path: src/Models/SyncTask.php
-
-		-
-			message: '#^Access to an undefined property IgniterLabs\\SquarePOS\\Models\\SyncTask\:\:\$status\.$#'
-			identifier: property.notFound
-			count: 7
 			path: src/Models/SyncTask.php
 
 		-

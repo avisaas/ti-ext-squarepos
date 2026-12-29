@@ -10,6 +10,7 @@ use IgniterLabs\SquarePOS\Classes\SyncContext;
 use IgniterLabs\SquarePOS\Jobs\Concerns\PullsCatalogPages;
 use IgniterLabs\SquarePOS\Models\Settings;
 use IgniterLabs\SquarePOS\Models\SquareLink;
+use Illuminate\Support\Collection;
 
 class PullCategoriesJob extends AbstractSyncJob
 {
@@ -17,9 +18,9 @@ class PullCategoriesJob extends AbstractSyncJob
 
     public function execute(): void
     {
-        $this->pullCatalogPages('CATEGORY', 'categoryCursor', 'category', false, function($response): void {
-            SyncContext::applying(function() use ($response): void {
-                Category::squareImportItems($response->getObjects(), function(object $catalogObject, $model): void {
+        $this->pullCatalogPages('CATEGORY', 'categoryCursor', 'category', false, function(Collection $catalogObjects): void {
+            SyncContext::applying(function() use ($catalogObjects): void {
+                Category::squareImportItems($catalogObjects, function(object $catalogObject, $model): void {
                     $record = CatalogRecord::unwrap($catalogObject);
                     $name = optional($record->getCategoryData())->getName() ?: $record->getId();
                     $this->syncTask->note('Importing categories from square');

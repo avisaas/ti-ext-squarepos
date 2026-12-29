@@ -14,6 +14,7 @@ use Illuminate\Support\Carbon;
 use Throwable;
 
 /**
+ * @property string $status
  * @property string|null $description
  * @property Carbon|null $started_at
  * @property Carbon|null $finished_at

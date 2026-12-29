@@ -127,13 +127,13 @@ it('loads remote location options and keeps the current token when refresh fails
     $client = Mockery::mock(SquareClient::class);
     $client->shouldReceive('listLocations')->andReturn(collect([$location]));
     app()->instance(SquareClient::class, $client);
-    cache()->forget('squarepos.locations');
+    cache()->forget(Settings::locationsCacheKey());
     expect((new Settings)->getRemoteIdOptions())->toBe(['L1' => 'Counter']);
 
     $unavailable = Mockery::mock(SquareClient::class);
     $unavailable->shouldReceive('listLocations')->andThrow(new ClientException('unavailable'));
     app()->instance(SquareClient::class, $unavailable);
-    cache()->forget('squarepos.locations');
+    cache()->forget(Settings::locationsCacheKey());
     expect((new Settings)->getRemoteIdOptions())->toBe([]);
 
     Square::configureSquare([
@@ -148,7 +148,7 @@ it('loads remote location options and keeps the current token when refresh fails
     Settings::ensureFreshToken();
     expect(Settings::accessToken())->toBe('new');
 
-    Http::fake(function(): void {
+    Http::fake(function(): never {
         throw new RuntimeException('offline');
     });
     Settings::ensureFreshToken();
@@ -161,6 +161,18 @@ it('loads remote location options and keeps the current token when refresh fails
     Square::configureSquare();
     Settings::ensureFreshToken();
     expect(Settings::accessToken())->toBe('token');
+});
+
+it('keeps the notes of a large sync', function(): void {
+    $task = Square::makeSyncTask();
+    foreach (range(1, 2000) as $number) {
+        $task->note(sprintf('Menu item %d (%d) updated to 1700000000000 (ABCDEFGHIJKLMNOPQRSTUVWX)', $number, $number));
+    }
+
+    $task->markAsComplete();
+
+    expect(strlen((string)$task->getRawOriginal('notes')))->toBeGreaterThan(65535)
+        ->and($task->fresh()->notes)->toHaveCount(2000);
 });
 
 it('records sync task notes, exceptions, and failure mail', function(): void {
@@ -241,4 +253,25 @@ it('prunes sync tasks older than the retention days only', function(): void {
     $recent->save();
 
     expect($recent->prunable()->pluck('id')->all())->toBe([$old->getKey()]);
+});
+
+it('lists the locations of the account now connected', function(): void {
+    Square::configureSquare();
+    $first = new Location;
+    $first->setId('L1');
+    $first->setName('First account');
+    $second = new Location;
+    $second->setId('L2');
+    $second->setName('Second account');
+    $client = Mockery::mock(SquareClient::class);
+    $client->shouldReceive('listLocations')->twice()->andReturn(collect([$first]), collect([$second]));
+    app()->instance(SquareClient::class, $client);
+    cache()->forget(Settings::locationsCacheKey());
+
+    expect((new Settings)->getRemoteIdOptions())->toBe(['L1' => 'First account'])
+        ->and((new Settings)->getRemoteIdOptions())->toBe(['L1' => 'First account']);
+
+    Settings::storeConnectionData(['merchant_id' => 'OTHER', 'access_token' => 'other-token']);
+
+    expect((new Settings)->getRemoteIdOptions())->toBe(['L2' => 'Second account']);
 });

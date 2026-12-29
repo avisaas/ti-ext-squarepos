@@ -33,7 +33,7 @@ class Settings extends Model
         $locations = [];
         if (static::isConnected()) {
             try {
-                $locations = cache()->rememberForever('squarepos.locations', fn() => resolve(SquareClient::class)
+                $locations = cache()->rememberForever(self::locationsCacheKey(), fn() => resolve(SquareClient::class)
                     ->listLocations()
                     ->mapWithKeys(fn(Location $location): array => [$location->getId() => $location->getName()])->all());
             } catch (ClientException $ex) {
@@ -297,16 +297,28 @@ class Settings extends Model
         }
     }
 
+    /**
+     * The locations belong to an account, so another account gets its own.
+     */
+    public static function locationsCacheKey(): string
+    {
+        return 'squarepos.locations.'.hash('sha256', implode('|', [
+            self::get('environment'),
+            self::connectionData('merchant_id'),
+            self::accessToken(),
+        ]));
+    }
+
     public static function clearConnectionData(): void
     {
+        cache()->forget(self::locationsCacheKey());
+
         self::set([
             'connection_data' => [],
             'connection_status' => false,
             'location_mappings' => [],
             'access_token' => null,
         ]);
-
-        cache()->forget('squarepos.locations');
     }
 
     public static function exchangeAuthorizationCode(string $code): void

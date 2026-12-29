@@ -38,6 +38,19 @@ abstract class AbstractSyncJob implements ShouldQueue
         }
     }
 
+    /**
+     * Also called when the worker stops the job for taking too long, which handle() cannot catch.
+     */
+    public function failed(Throwable $throwable): void
+    {
+        if ($this->syncTask->status === SyncTask::STATUS_FAILURE) {
+            return;
+        }
+
+        $this->syncTask->markAsFailure($throwable);
+        $this->syncTask->sendSummary();
+    }
+
     abstract public function execute();
 
     protected function handleResponseCursor(CatalogResponse $response, $key = null): void
