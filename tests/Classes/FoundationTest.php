@@ -56,7 +56,7 @@ it('tracks nested remote applies', function(): void {
 });
 
 it('clears the remote apply flag when the callback throws', function(): void {
-    expect(fn() => SyncContext::applying(function(): void {
+    expect(fn() => SyncContext::applying(function(): never {
         throw new RuntimeException('stop');
     }))->toThrow(RuntimeException::class);
 

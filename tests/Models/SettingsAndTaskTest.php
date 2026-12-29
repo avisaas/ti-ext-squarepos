@@ -148,7 +148,7 @@ it('loads remote location options and keeps the current token when refresh fails
     Settings::ensureFreshToken();
     expect(Settings::accessToken())->toBe('new');
 
-    Http::fake(function(): void {
+    Http::fake(function(): never {
         throw new RuntimeException('offline');
     });
     Settings::ensureFreshToken();
